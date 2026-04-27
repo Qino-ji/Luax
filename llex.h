@@ -42,6 +42,21 @@ enum RESERVED {
   TK_FLT, TK_INT, TK_NAME, TK_STRING
 };
 
+/* compound assignment operators */
+#define TK_PLUSEQ	(TK_STRING + 1)   /* += */
+#define TK_MINUSEQ	(TK_STRING + 2)   /* -= */
+#define TK_MULEQ	(TK_STRING + 3)   /* *= */
+#define TK_DIVEQ	(TK_STRING + 4)   /* /= */
+#define TK_IDIVEQ	(TK_STRING + 5)   /* //= */
+#define TK_MODEQ	(TK_STRING + 6)   /* %= */
+#define TK_POWEQ	(TK_STRING + 7)   /* ^= */
+#define TK_CONCATEQ	(TK_STRING + 8)   /* ..= */
+#define TK_ANDEQ	(TK_STRING + 9)   /* &= */
+#define TK_OREQ	(TK_STRING + 10)  /* |= */
+#define TK_XOREQ	(TK_STRING + 11)  /* ^= */
+#define TK_SHLEQ	(TK_STRING + 12)  /* <<= */
+#define TK_SHREQ	(TK_STRING + 13)  /* >>= */
+
 /* number of reserved words */
 #define NUM_RESERVED	(cast_int(TK_WHILE-FIRST_RESERVED + 1))
 

@@ -1,15 +1,19 @@
-.gitattributes
-
-*.so
 *.o
 *.a
+*.so
+*.dll
+*.exe
+*.out
+
+/lua
+/luac
+
+temp/
+testes/time.txt
+testes/time-debug.txt
+testes/libs/all
 
 manual/manual.html
 
-testes/time.txt
-testes/time-debug.txt
-
-testes/libs/all
-
-temp
-lua
+.vscode/
+.idea/

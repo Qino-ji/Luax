@@ -54,6 +54,22 @@ LUAMOD_API int (luaopen_table) (lua_State *L);
 #define LUA_UTF8LIBK	(LUA_TABLIBK << 1)
 LUAMOD_API int (luaopen_utf8) (lua_State *L);
 
+#define LUA_BIT32LIBNAME	"bit32"
+#define LUA_BIT32LIBK	(LUA_UTF8LIBK << 1)
+LUAMOD_API int (luaopen_bit32) (lua_State *L);
+
+#define LUA_STRUCTLIBNAME	"struct"
+#define LUA_STRUCTLIBK	(LUA_BIT32LIBK << 1)
+LUAMOD_API int (luaopen_struct) (lua_State *L);
+
+#define LUA_BUFFERLIBNAME	"buffer"
+#define LUA_BUFFERLIBK	(LUA_STRUCTLIBK << 1)
+LUAMOD_API int (luaopen_buffer) (lua_State *L);
+
+#define LUA_JSONLIBNAME	"json"
+#define LUA_JSONLIBK	(LUA_BUFFERLIBK << 1)
+LUAMOD_API int (luaopen_json) (lua_State *L);
+
 
 /* open selected libraries */
 LUALIB_API void (luaL_openselectedlibs) (lua_State *L, int load, int preload);

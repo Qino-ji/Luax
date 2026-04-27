@@ -510,26 +510,85 @@ static int llex (LexState *ls, SemInfo *seminfo) {
         if (check_next1(ls, '=')) return TK_EQ;  /* '==' */
         else return '=';
       }
+      case '+': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_PLUSEQ;  /* '+=' */
+        else return '+';
+      }
+      case '-': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_MINUSEQ;  /* '-=' */
+        else return '-';
+      }
+      case '*': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_MULEQ;  /* '*=' */
+        else return '*';
+      }
+      case '/': {
+        next(ls);
+        if (check_next1(ls, '/')) {
+          next(ls);
+          if (check_next1(ls, '=')) return TK_IDIVEQ;  /* '//=' */
+          return TK_IDIV;  /* '//' */
+        }
+        else if (check_next1(ls, '=')) return TK_DIVEQ;  /* '/=' */
+        else return '/';
+      }
+      case '%': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_MODEQ;  /* '%=' */
+        else return '%';
+      }
+      case '^': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_POWEQ;  /* '^=' */
+        else return '^';
+      }
+      case '.': {  /* '.', '..', '...', or number */
+        save_and_next(ls);
+        if (check_next1(ls, '.')) {
+          if (check_next1(ls, '.'))
+            return TK_DOTS;   /* '...' */
+          else if (check_next1(ls, '=')) return TK_CONCATEQ;  /* '..=' */
+          return TK_CONCAT;   /* '..' */
+        }
+        else if (!lisdigit(ls->current)) return '.';
+        else return read_numeral(ls, seminfo);
+      }
+      case '&': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_ANDEQ;  /* '&=' */
+        else return '&';
+      }
+      case '|': {
+        next(ls);
+        if (check_next1(ls, '=')) return TK_OREQ;  /* '|=' */
+        else return '|';
+      }
       case '<': {
         next(ls);
         if (check_next1(ls, '=')) return TK_LE;  /* '<=' */
-        else if (check_next1(ls, '<')) return TK_SHL;  /* '<<' */
+        else if (check_next1(ls, '<')) {
+          next(ls);
+          if (check_next1(ls, '=')) return TK_SHLEQ;  /* '<<=' */
+          return TK_SHL;  /* '<<' */
+        }
         else return '<';
       }
       case '>': {
         next(ls);
         if (check_next1(ls, '=')) return TK_GE;  /* '>=' */
-        else if (check_next1(ls, '>')) return TK_SHR;  /* '>>' */
+        else if (check_next1(ls, '>')) {
+          next(ls);
+          if (check_next1(ls, '=')) return TK_SHREQ;  /* '>>=' */
+          return TK_SHR;  /* '>>' */
+        }
         else return '>';
-      }
-      case '/': {
-        next(ls);
-        if (check_next1(ls, '/')) return TK_IDIV;  /* '//' */
-        else return '/';
       }
       case '~': {
         next(ls);
-        if (check_next1(ls, '=')) return TK_NE;  /* '~=' */
+        if (check_next1(ls, '=')) return TK_XOREQ;  /* '~=' */
         else return '~';
       }
       case ':': {

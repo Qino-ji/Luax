@@ -1826,6 +1826,7 @@ static void checktoclose (FuncState *fs, int level) {
 
 static void localstat (LexState *ls) {
   /* stat -> LOCAL NAME attrib { ',' NAME attrib } ['=' explist] */
+  /* stat -> LOCAL NAME attrib { ',' NAME attrib } compoundop explist */
   FuncState *fs = ls->fs;
   int toclose = -1;  /* index of to-be-closed variable (if any) */
   Vardesc *var;  /* last variable */
@@ -1846,6 +1847,47 @@ static void localstat (LexState *ls) {
     }
     nvars++;
   } while (testnext(ls, ','));
+  
+  /* Check for compound assignment (e.g., local x += 1) */
+  if (iscompound(ls->t.token)) {
+    int compop = ls->t.token;
+    BinOpr op = compound2binop(compop);
+    
+    /* For compound assignment, must have exactly one variable */
+    if (nvars != 1)
+      luaK_semerror(ls, "compound assignment requires exactly one variable");
+    
+    var = getlocalvardesc(fs, vidx);  /* retrieve the variable */
+    if (var->vd.kind == RDKCONST || var->vd.kind == RDKCTC)
+      luaK_semerror(ls, "cannot assign to constant variable");
+    
+    luaX_next(ls);  /* skip compound operator */
+    nexps = explist(ls, &e);
+    
+    if (nexps != 1)
+      luaK_semerror(ls, "compound assignment requires exactly one value");
+    
+    /* Generate: var = var op rhs */
+    /* Create expdesc for the variable */
+    expdesc v;
+    init_exp(&v, VLOCAL, vidx);
+    v.u.var.ridx = luaY_nvarstack(fs) - 1;  /* last local variable */
+    v.u.var.vidx = vidx;
+    
+    /* Discharge RHS to register */
+    luaK_exp2anyreg(fs, &e);
+    
+    /* Generate the binary operation: result = var op rhs */
+    luaK_posfix(fs, op, &v, &e, ls->linenumber);
+    
+    /* Store result back to var */
+    luaK_storevar(fs, &v, &v);
+    
+    adjustlocalvars(ls, nvars);
+    checktoclose(fs, toclose);
+    return;
+  }
+  
   if (testnext(ls, '='))  /* initialization? */
     nexps = explist(ls, &e);
   else {
@@ -2005,6 +2047,39 @@ static void funcstat (LexState *ls, int line) {
 }
 
 
+/* Check if token is a compound assignment operator */
+static int iscompound (int token) {
+  return (token == TK_PLUSEQ || token == TK_MINUSEQ ||
+          token == TK_MULEQ || token == TK_DIVEQ ||
+          token == TK_IDIVEQ || token == TK_MODEQ ||
+          token == TK_POWEQ || token == TK_CONCATEQ ||
+          token == TK_ANDEQ || token == TK_OREQ ||
+          token == TK_XOREQ || token == TK_SHLEQ ||
+          token == TK_SHREQ);
+}
+
+
+/* Get binary operator for compound assignment */
+static BinOpr compound2binop (int token) {
+  switch (token) {
+    case TK_PLUSEQ: return OPR_ADD;
+    case TK_MINUSEQ: return OPR_SUB;
+    case TK_MULEQ: return OPR_MUL;
+    case TK_DIVEQ: return OPR_DIV;
+    case TK_IDIVEQ: return OPR_IDIV;
+    case TK_MODEQ: return OPR_MOD;
+    case TK_POWEQ: return OPR_POW;
+    case TK_CONCATEQ: return OPR_CONCAT;
+    case TK_ANDEQ: return OPR_BAND;
+    case TK_OREQ: return OPR_BOR;
+    case TK_XOREQ: return OPR_BXOR;
+    case TK_SHLEQ: return OPR_SHL;
+    case TK_SHREQ: return OPR_SHR;
+    default: return OPR_NOBINOPR;
+  }
+}
+
+
 static void exprstat (LexState *ls) {
   /* stat -> func | assignment */
   FuncState *fs = ls->fs;
@@ -2013,6 +2088,29 @@ static void exprstat (LexState *ls) {
   if (ls->t.token == '=' || ls->t.token == ',') { /* stat -> assignment ? */
     v.prev = NULL;
     restassign(ls, &v, 1);
+  }
+  else if (iscompound(ls->t.token)) {  /* compound assignment? */
+    int compop = ls->t.token;
+    expdesc e;
+    BinOpr op = compound2binop(compop);
+    
+    /* Check if target is a valid variable */
+    check_readonly(ls, &v.v);
+    check_condition(ls, vkisvar(v.v.k), "syntax error");
+    
+    /* Read the RHS expression */
+    luaX_next(ls);  /* skip compound operator */
+    explist(ls, &e);
+    
+    /* Generate: var = var op rhs */
+    /* First, discharge var to a register if needed */
+    luaK_exp2anyreg(fs, &v.v);
+    
+    /* Generate the binary operation: result = var op rhs */
+    luaK_posfix(fs, op, &v.v, &e, ls->linenumber);
+    
+    /* Store result back to var */
+    luaK_storevar(fs, &v.v, &v.v);
   }
   else {  /* stat -> func */
     Instruction *inst;
